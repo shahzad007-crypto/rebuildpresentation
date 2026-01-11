@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tokenomics Design for RWA Protocols - UNIC</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-gold: #c5a059;
+            --accent-green: #4CAF50;
+            --bg-dark: #0a0a0a;
+            --card-bg: #161616;
+            --text-main: #ffffff;
+            --text-dim: #b0b0b0;
+            --slide-w: 1280px;
+            --slide-h: 720px;
+            /* Diagram colors */
+            --diag-blue: #2563eb;
+            --diag-violet: #7c3aed;
+            --diag-green: #16a34a;
+            --diag-yellow: #facc15;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body, html { 
+            height: 100%; 
+            background: #000; 
+            font-family: 'Lato', sans-serif; 
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .presentation-wrapper {
+            width: var(--slide-w);
+            height: var(--slide-h);
+            background: var(--card-bg);
+            border: 2px solid #333;
+            position: relative;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 50px 80px 140px 80px; /* Ample space for nav and footer line */
+            display: none;
+            flex-direction: column;
+            z-index: 5;
+            background: var(--card-bg);
+        }
+
+        .slide.active { display: flex; animation: slideFade 0.3s ease-in-out; }
+
+        @keyframes slideFade { from { opacity: 0; } to { opacity: 1; } }
+
+        .blob {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .blob-gold { background: var(--primary-gold); top: -150px; right: -100px; }
+        .blob-green { background: var(--accent-green); bottom: -150px; left: -100px; }
+
+        h1.title-main { 
+            font-family: 'Poppins', sans-serif; 
+            font-size: 64px; 
+            line-height: 1.1; 
+            color: #fff; 
+            margin-bottom: 20px;
+        }
+
+        h2.slide-header {
+            font-family: 'Poppins', sans-serif;
+            font-size: 48px;
+            color: var(--primary-gold);
+            margin-bottom: 25px;
+            border-left: 10px solid var(--primary-gold);
+            padding-left: 20px;
+            text-transform: uppercase;
+        }
+
+        p, li, td, th { 
+            font-size: 32px; 
+            font-weight: 700; 
+            line-height: 1.35; 
+            margin-bottom: 12px;
+        }
+
+        .highlight { color: var(--primary-gold); }
+        .success { color: var(--accent-green); }
+        .warning { color: #ff9800; }
+        .danger { color: #f44336; }
+
+        ul { list-style: none; }
+        li { position: relative; padding-left: 45px; margin-bottom: 10px; }
+        li::before {
+            content: "\f105";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            position: absolute;
+            left: 0;
+            color: var(--primary-gold);
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+        .visual-box {
+            background: rgba(255,255,255,0.03);
+            border: 2px solid #444;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        /* DIAGRAM STYLES */
+        .diag-container { display: flex; justify-content: space-between; margin-top: 0px; width: 100%; gap: 15px; }
+        .track { width: 49%; background: #1e293b; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
+        .track-title { text-align: center; font-size: 20px; font-weight: bold; margin-bottom: 8px; color: var(--diag-yellow); }
+        .stage { background: var(--diag-blue); margin: 4px 0; padding: 6px; border-radius: 6px; text-align: center; font-size: 15px; font-weight: bold; line-height: 1.1; }
+        .stage.offchain { background: var(--diag-violet); }
+        .stage.final { background: var(--diag-green); }
+        .arrow { text-align: center; font-size: 14px; color: var(--diag-yellow); margin: -4px 0; }
+        .diag-caption { font-size: 11px; font-weight: normal; color: #e2e8f0; margin-top: 1px; }
+        .diag-spacer { height: 105px; }
+
+        /* Navigation UI */
+        .nav-controls {
+            position: absolute;
+            bottom: 15px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 30px;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .nav-btn {
+            background: var(--primary-gold);
+            color: #000;
+            border: 2px solid var(--primary-gold);
+            padding: 10px 30px;
+            font-size: 22px;
+            font-weight: 900;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            pointer-events: auto;
+        }
+
+        .nav-btn:hover:not(:disabled) { background: #fff; border-color: #fff; transform: translateY(-3px); }
+        .nav-btn:disabled { background: #333; color: #666; border-color: #333; cursor: not-allowed; opacity: 0.5; }
+
+        .slide-counter {
+            position: absolute;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--text-dim);
+            letter-spacing: 2px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 6px;
+            background: var(--primary-gold);
+            width: 0%;
+            transition: width 0.3s linear;
+            z-index: 100;
+        }
+
+        /* Speaker/Confidence Box */
+        .speaker-box {
+            font-size: 28px;
+            color: var(--primary-gold);
+            font-weight: 700;
+            border: 3px solid var(--primary-gold);
+            background: rgba(197, 160, 89, 0.08);
+            padding: 15px 25px;
+            border-radius: 15px;
+            margin-top: auto; 
+            line-height: 1.2;
+            margin-bottom: 10px;
+        }
+
+        .math-block {
+            background: #000;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid var(--accent-green);
+            color: var(--accent-green);
+            font-family: 'Courier New', monospace;
+            font-size: 40px;
+            margin: 15px 0;
+            text-align: center;
+            font-weight: 900;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: var(--primary-gold); color: #000; padding: 12px; text-align: left; font-size: 28px; }
+        td { padding: 12px; border-bottom: 1px solid #444; font-size: 28px; font-weight: 700; color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="presentation-wrapper">
+        <div class="blob blob-gold"></div>
+        <div class="blob blob-green"></div>
+
+        <!-- Slide 1 -->
+        <div class="slide active">
+            <p style="color: var(--primary-gold); letter-spacing: 4px; margin-bottom: 10px; font-weight: 900; text-transform: uppercase;">University of Nicosia | BLOC-529</p>
+            <h1 class="title-main">Tokenomics Design for Stablecoin-Backed RWA Protocols</h1>
+            <p style="font-size: 40px; margin-bottom: 50px; color: var(--text-dim);">Course: BLOC529DL | FALL 2025</p>
+            <div class="grid-2" style="background: rgba(255,255,255,0.05); padding: 40px; border-radius: 20px;">
+                <div><p class="highlight">Sibileau Lucia</p><p style="font-size: 24px; color: var(--text-dim);">U244N1250</p></div>
+                <div><p class="highlight">Muhammad Shahzad</p><p style="font-size: 24px; color: var(--text-dim);">U244N1182</p></div>
+            </div>
+        </div>
+
+        <!-- Slide 2 -->
+        <div class="slide"><h2 class="slide-header">What Is Asset Tokenization?</h2><div class="grid-2"><ul><li>Digital representation on <span class="highlight">Blockchain</span></li><li>Verified legal and economic rights</li><li>Linked to <span class="highlight">Off-chain</span> real-world assets</li><li>Automated via smart contracts</li></ul><div class="visual-box"><i class="fas fa-link" style="font-size: 100px; color: var(--primary-gold); margin-bottom: 20px;"></i><p>Bridges Physical Assets with DeFi Efficiency</p></div></div></div>
+        
+        <!-- Slide 3 -->
+        <div class="slide"><h2 class="slide-header">Strategic Rationale: Fine Art</h2><div class="grid-2"><ul><li>Traditionally <span class="highlight">Illiquid</span> Market</li><li>High entry barriers for retail</li><li>Market access concentrated in galleries</li><li>Enables <span class="success">Fractionalization</span></li></ul><div class="visual-box"><i class="fas fa-palette" style="font-size: 100px; color: var(--accent-green); margin-bottom: 20px;"></i><p>Lowering Investment Minimums</p></div></div></div>
+        
+        <!-- Slide 4 -->
+        <div class="slide"><h2 class="slide-header">Case Study: Picasso (2021)</h2><div class="grid-2"><div><p>Artwork: <span class="highlight">Fillette au béret</span></p><p>Issuer: <span class="highlight">Sygnum Bank</span></p><p>Tokenized as AST Security Tokens</p><p class="success">Approx. 15% return by 2023</p></div><div class="visual-box" style="border-color: var(--primary-gold);"><p style="font-size: 28px; color: var(--text-dim);">Jurisdiction:</p><p style="font-size: 50px; color: #fff; font-weight: 900;">SWITZERLAND</p><p class="highlight">Swiss DLT Act Compliance</p></div></div></div>
+
+        <!-- Slide 5: Merged Rails & Compliance -->
+        <div class="slide">
+            <h2 class="slide-header">Settlement Rails & Compliance</h2>
+            <div class="grid-2">
+                <div>
+                    <h3 class="highlight" style="margin-bottom: 20px;"><i class="fas fa-coins"></i> Settlement Rail</h3>
+                    <ul style="font-size: 28px;">
+                        <li>Stablecoins act as the rail, not the product</li>
+                        <li>Subscriptions via Stablecoins</li>
+                        <li>Exits paid in Stablecoins</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="success" style="margin-bottom: 20px;"><i class="fas fa-user-shield"></i> Standards</h3>
+                    <ul style="font-size: 28px;">
+                        <li>ERC-3643 standard protocol</li>
+                        <li>Whitelisted wallets only</li>
+                        <li>Automated identity compliance</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Architecture Diagram -->
+        <div class="slide">
+            <h2 class="slide-header">Architecture: Off-Chain vs On-Chain</h2>
+            <div class="diag-container">
+                <div class="track">
+                    <div class="track-title">ON-CHAIN (Blockchain Layer)</div>
+                    <div class="diag-spacer"></div>
+                    <div class="stage">Investor Wallet Whitelisting<div class="diag-caption">Approved wallets linked to identities</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage">Token Issuance<div class="diag-caption">Art tokens minted as DLT securities</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage">Investor Subscription<div class="diag-caption">Investors pay using stablecoins</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage">Operating Reserve Accounting<div class="diag-caption">Fees collected, costs tracked</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage">Secondary Market Trading<div class="diag-caption">Permissioned trading windows</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage final">Token Redemption & Burn<div class="diag-caption">Tokens destroyed</div></div>
+                </div>
+                <div class="track">
+                    <div class="track-title">OFF-CHAIN (Legal Layer)</div>
+                    <div class="stage offchain">Artwork Selection<div class="diag-caption">Advisor verifies authenticity</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage offchain">Swiss SPV Creation<div class="diag-caption">SPV acquires legal ownership</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage offchain">Investor AML / KYC<div class="diag-caption">Identity verification</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage offchain">Professional Custody<div class="diag-caption">Vaulting & monitoring</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage offchain">Artwork Sale<div class="diag-caption">Private sale or auction</div></div>
+                    <div class="arrow">↓</div>
+                    <div class="stage final">Legal Settlement<div class="diag-caption">Sale recorded</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide"><h2 class="slide-header">The Operating Reserve (On-Chain)</h2><p>A "Stablecoin Tank" funded at issuance to cover:</p><ul><li>Professional <span class="highlight">Custody</span> & Vaulting</li><li><span class="highlight">All-Risk</span> Insurance Premiums</li><li>Other operating costs (SPV directors, fees)</li></ul><p class="success" style="text-align: center; border-top: 2px solid #333; padding-top: 20px;">Prevents forced asset liquidation due to costs.</p></div>
+        <div class="slide"><h2 class="slide-header">Operating Reserve Mechanism</h2><div class="grid-2"><div class="visual-box" style="border-color: var(--accent-green);"><h3 class="success">Inflow (+)</h3><p>Secondary Trading Fees</p><p>Exhibition/Loan Revenue</p></div><div class="visual-box" style="border-color: var(--danger);"><h3 class="danger">Outflow (-)</h3><p>Insurance Costs</p><p>Custody or Vault Costs</p></div></div></div>
+
+        <!-- Slide 9: Math Model -->
+        <div class="slide">
+            <h2 class="slide-header">Mathematical Model Goals</h2>
+            <div style="flex-grow: 1;">
+                <p class="highlight" style="margin-bottom: 2px; font-size: 28px;">Key Objective</p>
+                <p style="margin-bottom: 15px; font-size: 26px;">To capture the core economic mechanisms governing art tokenization.</p>
+                
+                <p class="highlight" style="margin-bottom: 2px; font-size: 28px;">Key Mechanisms Modeled</p>
+                <ul style="font-size: 24px; line-height: 1.2;">
+                    <li><span class="highlight">Secondary Market Supply–Demand:</span> Behavior in limited markets.</li>
+                    <li><span class="highlight">Operating Reserve Evolution:</span> Tracking stablecoin reserves for SPV costs.</li>
+                    <li><span class="highlight">Underlying Artwork Value:</span> Economic value of the artwork held by the SPV.</li>
+                    <li><span class="highlight">Liquidation Process:</span> Terminal sale, including early/forced scenarios.</li>
+                </ul>
+            </div>
+            
+            <div class="speaker-box">
+                "This model helps us understand how value, costs, and investor returns evolve from issuance to final artwork sale."
+            </div>
+        </div>
+
+        <div class="slide"><h2 class="slide-header">Key State Variables</h2><table style="background: rgba(0,0,0,0.3);"><tr><th>Variable</th><th>Definition</th></tr><tr><td>V<sub>t</sub></td><td>Off-chain artwork appraisal value</td></tr><tr><td>R<sub>t</sub></td><td>On-chain Operating Reserve (Stablecoins)</td></tr><tr><td>P<sub>t</sub></td><td>Secondary-market token price</td></tr><tr><td>C<sub>t</sub></td><td>Periodic operating costs</td></tr></table></div>
+        <div class="slide"><h2 class="slide-header">Reserve Dynamics Equation</h2><div class="math-block">R(t+1) = R(t) + Fees(t) - C(t)</div><ul><li>Designed for <span class="highlight">~3.5 years</span> operational runway</li><li>Trigger mechanism: If R<sub>t</sub> drops, sale initiates</li></ul></div>
+        <div class="slide"><h2 class="slide-header">Secondary Market Design</h2><div class="grid-2"><div class="visual-box"><h3>Liquidity Windows</h3><p>Two periods per year</p></div><div class="visual-box"><h3>Volume Limit</h3><p>Max 2% Cap per window</p></div></div><p style="margin-top: 40px; text-align: center;">Stabilizes price discovery.</p></div>
+
+        <div class="slide">
+            <h2 class="slide-header">Reserve Sufficiency Triggers</h2>
+            <ul style="font-size: 30px;">
+                <li><span class="warning">Sale-Process Trigger (B<sup>tr</sup>):</span> R<sub>t</sub> < B<sup>tr</sup> (≈ 18 months)</li>
+                <li><span class="danger">Survival Threshold (B<sup>sur</sup>):</span> R<sub>t</sub> < B<sup>sur</sup> (≈ 12 months)</li>
+                <li><span class="highlight">Governance:</span> Triggers early sale prep; avoids forced exits</li>
+            </ul>
+        </div>
+
+        <div class="slide"><h2 class="slide-header">Terminal Exit Process</h2><div class="visual-box"><p>1. Artwork sold off-chain (Auction/Private)</p><i class="fas fa-arrow-down"></i><p>2. Deduct Closing & Wind-down Costs</p><i class="fas fa-arrow-down"></i><p>3. Distribute Net Proceeds via Stablecoins</p></div></div>
+        <div class="slide"><h2 class="slide-header">Distribution Waterfall</h2><ul><li>1. Repay SPV-level debt (if any)</li><li>2. Deduct Sales Agent & Admin Fees</li><li>3. Payout Net Proceeds via Stablecoins</li><li>4. <span class="danger">Token redeemed and then burned</span></li></ul></div>
+        <div class="slide"><h2 class="slide-header">Scenario: Normal Market</h2><ul><li>Steady secondary market fee accumulation</li><li>Artwork appraisal grows at historical rate</li><li>Operating reserve remains <span class="success">Solvent</span></li></ul></div>
+
+        <!-- Slide 16 -->
+        <div class="slide">
+            <h2 class="slide-header">Scenario: Stress Market</h2>
+            <div class="grid-2">
+                <div><p class="highlight">Market Effects</p>
+                    <ul>
+                        <li>Buyer liquidity deteriorates</li>
+                        <li>Execution timelines lengthen</li>
+                        <li>Upper horizon approach</li>
+                        <li>Volume declines</li>
+                    </ul>
+                </div>
+                <div><p class="success">System Response</p>
+                    <ul>
+                        <li>Reserve falls below B<sup>tr</sup></li>
+                        <li>Early off-chain prep</li>
+                        <li>Bridge facility usage</li>
+                        <li>Moderate discount possible</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="speaker-box" style="font-size: 30px; border-top: 3px solid var(--primary-gold); margin-top: 15px;">“Stress slows markets — governance accelerates execution without forced liquidation.”</div>
+        </div>
+
+        <!-- Slide 17 -->
+        <div class="slide">
+            <h2 class="slide-header">Scenario: Black Swan Event</h2>
+            <div class="grid-2" style="margin-bottom: 10px;">
+                <div>
+                    <p class="highlight">Extreme Shock Conditions</p>
+                    <ul style="font-size: 20px;">
+                        <li>Adverse events: Legal disputes, damage, market dislocation</li>
+                        <li>Forced sale at sharp discount</li>
+                        <li>Proceeds insufficient for bridge loan</li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="success">System & Payoff Outcome</p>
+                    <ul style="font-size: 20px;">
+                        <li>Bridge loan is <span class="highlight">non-recourse</span></li>
+                        <li>Shortfall borne by liquidity provider</li>
+                        <li>Investor payoff may fall to zero</li>
+                        <li>Settlement on-chain in Stablecoins</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="speaker-box" style="font-size: 30px; border-top: 3px solid var(--primary-gold); margin-top: 15px;">
+                “Even in black-swan events, investors never owe money — they only risk losing invested capital, exactly like equity.”
+            </div>
+        </div>
+
+        <div class="slide"><h2 class="slide-header">Mitigating Protocol Risks</h2><ul><li><span class="highlight">No continuous Oracles:</span> Eliminates manipulation</li><li><span class="highlight">Event-Based Oracle:</span> Only at final exit</li><li><span class="highlight">No De-Peg Exposure:</span> Assets are physical art</li></ul></div>
+        <div class="slide"><h2 class="slide-header">Governance & Responsibility</h2><div class="grid-2"><div class="visual-box"><p style="font-size: 60px; font-weight: 900;">70%</p><p>SPV (Issuer Board)</p></div><div class="visual-box"><p style="font-size: 60px; font-weight: 900;">30%</p><p>Art Advisor</p></div></div></div>
+        <div class="slide"><h2 class="slide-header">System Architecture</h2><div class="grid-2"><div class="visual-box"><h3 class="highlight">On-Chain</h3><p>Fees, Ledger, Settlement</p></div><div class="visual-box"><h3 class="success">Off-Chain</h3><p>Custody, Insurance, Law</p></div></div></div>
+        <div class="slide"><h2 class="slide-header">Regulatory Takeaways</h2><ul><li>Securities law generally applies (STOs)</li><li>AML/KYC required for entry</li><li>Swiss DLT Act = <span class="highlight">Global Benchmark</span></li></ul></div>
+        <div class="slide"><h2 class="slide-header">Key Conclusions</h2><ul><li><span class="highlight">Portfolio Diversification:</span> Offers uncorrelated assets</li><li><span class="highlight">Expertise Factor:</span> Professional Art Advisor</li><li><span class="highlight">Market Democratization:</span> Retail empowerement</li></ul></div>
+        <div class="slide"><h2 class="slide-header">Cultural & Economic Synergy</h2><p>Museums exhibit tokenized artworks, enriching public experience while generating value for the SPV.</p><div class="visual-box" style="margin-top: 50px;"><i class="fas fa-landmark" style="font-size: 80px; color: var(--primary-gold);"></i></div></div>
+        <div class="slide"><h1 class="title-main" style="text-align: center; margin-top: 120px;">Questions & Discussion</h1><p style="text-align: center; color: var(--primary-gold); font-size: 40px;">Thank you for your attention.</p></div>
+
+        <!-- UI ELEMENTS -->
+        <div class="slide-counter" id="counter">1 / 24</div>
+        <div class="progress-bar" id="progress"></div>
+        <div class="nav-controls">
+            <button class="nav-btn" id="prevBtn">PREV</button>
+            <button class="nav-btn" id="nextBtn">NEXT</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            let currentSlide = 0;
+            const slides = document.querySelectorAll('.slide');
+            const totalSlides = slides.length;
+            const nextBtn = document.getElementById('nextBtn');
+            const prevBtn = document.getElementById('prevBtn');
+            const counter = document.getElementById('counter');
+            const progress = document.getElementById('progress');
+
+            function updateDisplay() {
+                // Hide all slides
+                slides.forEach(s => {
+                    s.classList.remove('active');
+                    s.style.display = 'none';
+                });
+                
+                // Show current slide
+                const activeSlide = slides[currentSlide];
+                if (activeSlide) {
+                    activeSlide.style.display = 'flex';
+                    // Delay adding active class for animation
+                    setTimeout(() => {
+                        activeSlide.classList.add('active');
+                    }, 10);
+                }
+                
+                // Update text elements
+                if (counter) counter.innerText = (currentSlide + 1) + " / " + totalSlides;
+                if (progress) progress.style.width = ((currentSlide + 1) / totalSlides * 100) + "%";
+                
+                // Update button states
+                if (prevBtn) prevBtn.disabled = (currentSlide === 0);
+                if (nextBtn) nextBtn.disabled = (currentSlide === totalSlides - 1);
+            }
+
+            // Bind click events directly for higher reliability
+            if (nextBtn) {
+                nextBtn.onclick = function() {
+                    if (currentSlide < totalSlides - 1) {
+                        currentSlide++;
+                        updateDisplay();
+                    }
+                };
+            }
+
+            if (prevBtn) {
+                prevBtn.onclick = function() {
+                    if (currentSlide > 0) {
+                        currentSlide--;
+                        updateDisplay();
+                    }
+                };
+            }
+
+            // Keyboard navigation
+            document.onkeydown = function(e) {
+                if (e.key === "ArrowRight" || e.key === " ") {
+                    if (currentSlide < totalSlides - 1) {
+                        currentSlide++;
+                        updateDisplay();
+                    }
+                } else if (e.key === "ArrowLeft") {
+                    if (currentSlide > 0) {
+                        currentSlide--;
+                        updateDisplay();
+                    }
+                }
+            };
+
+            // Ensure Slide 1 displays on load
+            window.onload = updateDisplay;
+            updateDisplay();
+        })();
+    </script>
+</body>
+</html>
